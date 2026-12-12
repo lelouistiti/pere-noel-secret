@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Père Noël secret Martinique</title>
+<meta name="claude:search" content="Tirage au sort d'un Père Noël secret (Secret Santa, cadeau mystère) entre sept amis en Martinique, dans une ambiance de Noël : nuit vert sapin, palmiers de Noël décorés, guirlande lumineuse, neige qui tombe et musique de grelots. Chaque participant est un lutin animé avec sa vraie tête détourée ; celui qui offre devient le Père Noël. On touche sa tête, on appuie sur Tirage au sort, et une roulette de têtes révèle à qui offrir un cadeau, avec des confettis.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* Plan : nuit de Noël vert sapin, guirlande lumineuse en haut, neige qui tombe. Une carte claire par lutin, rouge Père Noël pour l'action. Monde unique, pas de thème clair/sombre. */
+:root{
+  color-scheme:dark;
+  --night:#0c3b2c; --night2:#06241b; --cream:#fff8ea; --ink:#1a1a1f; --red:#d42a2a; --red2:#9c1b24; --gold:#f5c542; --elf:#1f9d55;
+  --soft:rgba(255,248,234,.78);
+  --display:"Bricolage Grotesque","Arial Black",system-ui,sans-serif;
+  --body:"DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{overflow-x:clip}
+body{margin:0;color:var(--cream);font-family:var(--body);font-size:17px;line-height:1.45;min-height:100%;
+  background:
+    radial-gradient(circle at 12% 18%,rgba(255,255,255,.5) 0 1px,transparent 2px),
+    radial-gradient(circle at 78% 9%,rgba(255,255,255,.45) 0 1.5px,transparent 2.5px),
+    radial-gradient(circle at 55% 34%,rgba(255,255,255,.35) 0 1px,transparent 2px),
+    radial-gradient(circle at 90% 55%,rgba(255,255,255,.4) 0 1px,transparent 2px),
+    radial-gradient(circle at 25% 70%,rgba(255,255,255,.3) 0 1.5px,transparent 2.5px),
+    radial-gradient(120% 60% at 50% 0%,#14543f 0%,transparent 70%),
+    linear-gradient(var(--night),var(--night2));
+  background-attachment:fixed}
+#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.garland{position:relative;z-index:1;display:flex;justify-content:space-around;align-items:flex-start;height:44px;padding:0 6px;border-top:3px solid #06241b}
+.garland i{display:block;width:13px;height:19px;border-radius:50% 50% 50% 50%/40% 40% 60% 60%;background:var(--b);box-shadow:0 0 12px 3px var(--b);position:relative}
+.garland i::before{content:"";position:absolute;left:3.5px;top:-5px;width:6px;height:6px;background:#06241b;border-radius:2px}
+.garland i:nth-child(odd){margin-top:5px}
+.garland i:nth-child(3n){margin-top:12px}
+main{position:relative;max-width:860px;margin:0 auto;padding:10px 16px 24px;display:flex;flex-direction:column;gap:18px}
+header{display:flex;flex-direction:column;gap:6px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:6px 10px;flex-wrap:wrap}
+.eyebrow{font-weight:700;font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin:0}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(2.5rem,12vw,5rem);line-height:.92;letter-spacing:-.03em;margin:0;text-wrap:balance}
+h1 em{font-style:normal;color:#ff5a4f}
+.lede{margin:4px 0 0;color:var(--soft);max-width:44ch}
+h2{font-family:var(--display);font-weight:700;font-size:1.45rem;letter-spacing:-.01em;margin:0}
+.music{flex:none;font:inherit;font-size:.85rem;font-weight:700;color:var(--cream);background:rgba(255,255,255,.1);border:1.5px solid rgba(255,248,234,.5);border-radius:999px;padding:7px 13px;cursor:pointer}
+.music[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:var(--ink)}
+.grid{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.tile{position:relative;flex:0 1 calc(25% - 8px);min-width:0;border:0;border-radius:22px;background:var(--c);color:var(--ink);padding:8px 4px 12px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1px;font:inherit;
+  transition:transform .2s cubic-bezier(.3,1.5,.5,1),opacity .2s,box-shadow .2s}
+@media (max-width:640px){.tile{flex-basis:calc(50% - 5px);border-radius:20px;padding:6px 4px 10px}.tile svg{max-width:118px}}
+.tile svg{width:100%;max-width:150px;height:auto;display:block}
+.tile .nm{font-family:var(--display);font-weight:800;font-size:clamp(.92rem,3.6vw,1.2rem);line-height:1.05;letter-spacing:-.01em;max-width:100%;padding:0 2px}
+.tile .tag{font-size:.7rem;font-weight:500;line-height:1.1;opacity:.75;padding:0 2px}
+.tile:hover{transform:translateY(-3px)}
+.tile[aria-pressed=true]{transform:scale(1.05) rotate(-1.5deg);box-shadow:0 0 0 4px var(--gold),0 10px 26px rgba(0,0,0,.4);z-index:1}
+.grid.picked .tile[aria-pressed=false]{opacity:.45}
+.tile:disabled{cursor:default}
+.tile .me{position:absolute;top:-8px;left:50%;transform:translateX(-50%);white-space:nowrap;background:var(--red);color:#fff;font-size:.7rem;font-weight:700;border-radius:999px;padding:2px 9px}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.bar{position:sticky;bottom:10px;z-index:2;display:flex;flex-direction:column;gap:8px;align-items:stretch;background:var(--cream);color:var(--ink);border-radius:22px;padding:10px;box-shadow:0 12px 30px rgba(0,0,0,.45)}
+.bar p{margin:0 4px;font-size:.93rem;color:#55524c;text-align:center}
+.bar p b{color:var(--ink)}
+.btn{font-family:var(--display);font-weight:800;font-size:1.3rem;letter-spacing:-.01em;border:0;border-radius:15px;padding:15px 20px;cursor:pointer;background:var(--red);color:#fff;transition:transform .15s}
+.btn:hover:not(:disabled){transform:scale(1.015)}
+.btn:disabled{background:#e2dccd;color:#8a8578;cursor:not-allowed}
+.link{background:none;border:0;color:#55524c;font:inherit;font-size:.88rem;text-decoration:underline;cursor:pointer;padding:2px;align-self:center}
+footer{color:var(--soft);font-size:.83rem;text-align:center;margin:0}
+/* Palmiers de Noël */
+.palm{position:fixed;bottom:-6px;width:clamp(170px,27vw,400px);max-width:62vh;z-index:0;pointer-events:none}
+.palm.l{left:-2vw}
+.palm.r{right:-2vw;transform:scaleX(-1)}
+#stage .palm{width:clamp(150px,24vw,340px)}
+/* Sur téléphone : les palmiers passent devant, à moitié hors de l'écran, pour que leurs palmes dépassent sur les côtés. */
+@media (max-width:900px){
+  .palm,#stage .palm{width:clamp(150px,46vw,300px);z-index:1}
+  .palm.l{left:clamp(-160px,-27vw,-86px)}
+  .palm.r{right:clamp(-160px,-27vw,-86px)}
+  #stage .palm{z-index:0}
+}
+.palm svg,.hpalm svg{display:block;width:100%;height:auto;overflow:visible}
+.hero{display:flex;align-items:flex-end;gap:8px}
+.hero>div:first-child{flex:1;min-width:0}
+.hpalm{flex:none;width:26%;max-width:150px;margin-bottom:-6px}
+[hidden]{display:none !important}
+
+/* Révélation plein écran */
+#stage{position:fixed;inset:0;z-index:10;color:var(--cream);overflow:auto;
+  background:radial-gradient(90% 55% at 50% 45%,#e0433f 0%,transparent 75%),linear-gradient(#b3202a,#7d1420)}
+#stage .in{position:relative;z-index:1;min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:20px 14px;text-align:center}
+#stage p{margin:0;font-weight:500}
+#stage .lead{font-size:1.1rem}
+.duo{display:flex;align-items:flex-end;justify-content:center;width:100%;max-width:min(440px,52vh);margin-top:8px}
+.duo .giver{width:30%;flex:none}
+.duo .gift{width:15%;flex:none;margin-bottom:9%}
+.duo .receiver{width:50%;flex:none;background:var(--c,#fff8ea);border-radius:26px;padding:4px 4px 4px;transition:background .1s}
+.duo svg{width:100%;height:auto;display:block}
+#stage h2{font-family:var(--display);font-weight:800;font-size:clamp(2.4rem,min(15vw,11vh),5.6rem);line-height:.95;letter-spacing:-.03em;overflow-wrap:anywhere;margin-top:10px;color:var(--gold)}
+#stage .tag{opacity:.85}
+#stage .tip{margin-top:10px;max-width:34ch;background:rgba(255,248,234,.14);border:1.5px dashed rgba(255,248,234,.6);border-radius:16px;padding:10px 14px;font-size:.98rem;line-height:1.35;text-wrap:pretty}
+#stage .tip b{display:block;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);margin-bottom:3px}
+#stage .hush{margin-top:6px;opacity:.85}
+#stage .btn{background:var(--cream);color:var(--ink);margin-top:14px;font-size:1.1rem;padding:13px 28px}
+#confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:11}
+
+/* Lutins et Père Noël */
+.sf *{transform-box:view-box}
+.sf .who{transform-origin:80px 238px}
+.sf .head{transform-origin:80px 112px}
+.sf .arm.l{transform-origin:64px 124px;transform:rotate(28deg)}
+.sf .arm.r{transform-origin:96px 124px;transform:rotate(-28deg)}
+.sf .leg{transform-origin:80px 184px}
+@media (prefers-reduced-motion:no-preference){
+  .garland i{animation:twinkle 1.4s ease-in-out infinite alternate}
+  .garland i:nth-child(2n){animation-delay:-.7s}
+  .garland i:nth-child(3n){animation-delay:-1.1s;animation-duration:1.9s}
+  .tw{animation:twinkle2 1.2s ease-in-out infinite alternate}.tw:nth-of-type(2n){animation-delay:-.6s}.tw:nth-of-type(3n){animation-duration:1.7s}
+  @keyframes twinkle2{to{opacity:.3}}
+  @keyframes twinkle{from{opacity:1}to{opacity:.35;box-shadow:none}}
+  .sf .who,.sf .head,.sf .arm,.sf .leg{animation-duration:var(--d,1.6s);animation-delay:var(--dl,0s);animation-iteration-count:infinite;animation-timing-function:ease-in-out;animation-direction:alternate}
+  .m0 .arm.r{animation-name:waveR}.m0 .head{animation-name:nod}.m0 .who{animation-name:bob}
+  .m1 .arm.r{animation-name:upR}.m1 .arm.l{animation-name:upL}.m1 .who{animation-name:jump}.m1 .head{animation-name:nod}
+  .m2 .arm.r{animation-name:swingR}.m2 .arm.l{animation-name:swingL}.m2 .leg.l{animation-name:kickL}.m2 .leg.r{animation-name:kickR}.m2 .who{animation-name:sway}.m2 .head{animation-name:nod2}
+  .m3 .who{animation-name:slide}.m3 .head{animation-name:nod2}.m3 .arm.r{animation-name:flapR}.m3 .arm.l{animation-name:flapL}.m3 .leg.l{animation-name:kickL}
+  .party .who,.party .head,.party .arm,.party .leg{animation-duration:.42s}
+  .duo .gift svg{animation:hop .5s ease-in-out infinite alternate}
+  @keyframes hop{to{transform:translateY(-10px) rotate(6deg)}}
+  @keyframes waveR{from{transform:rotate(-110deg)}to{transform:rotate(-155deg)}}
+  @keyframes upR{from{transform:rotate(-125deg)}to{transform:rotate(-160deg)}}
+  @keyframes upL{from{transform:rotate(125deg)}to{transform:rotate(160deg)}}
+  @keyframes swingR{from{transform:rotate(-40deg)}to{transform:rotate(-150deg)}}
+  @keyframes swingL{from{transform:rotate(150deg)}to{transform:rotate(40deg)}}
+  @keyframes flapR{from{transform:rotate(-25deg)}to{transform:rotate(-75deg)}}
+  @keyframes flapL{from{transform:rotate(75deg)}to{transform:rotate(25deg)}}
+  @keyframes kickL{from{transform:rotate(0deg)}to{transform:rotate(14deg)}}
+  @keyframes kickR{from{transform:rotate(-14deg)}to{transform:rotate(0deg)}}
+  @keyframes nod{from{transform:rotate(-4deg)}to{transform:rotate(5deg)}}
+  @keyframes nod2{from{transform:rotate(8deg)}to{transform:rotate(-8deg)}}
+  @keyframes bob{from{transform:translateY(0)}to{transform:translateY(-4px)}}
+  @keyframes jump{from{transform:translateY(2px)}to{transform:translateY(-10px)}}
+  @keyframes sway{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
+  @keyframes slide{from{transform:translateX(-6px) rotate(-3deg)}to{transform:translateX(6px) rotate(3deg)}}
+  #stage.landed h2{animation:land .45s cubic-bezier(.3,1.6,.5,1)}
+  @keyframes land{from{transform:scale(.6)}to{transform:none}}
+}
+</style>
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+<div class="palm l" data-palm aria-hidden="true"></div>
+<div class="palm r" data-palm aria-hidden="true"></div>
+<div class="garland" id="garland" aria-hidden="true"></div>
+<main>
+  <header>
+    <div class="top">
+      <p class="eyebrow">Martinique · Nwèl 2026</p>
+      <button type="button" class="music" id="music" aria-pressed="false">♪ Musique</button>
+    </div>
+    <div class="hero">
+      <div>
+        <h1>Père Noël <em>secret</em></h1>
+        <p class="lede">Touche ta tête, lance le tirage, et découvre à qui tu offres un cadeau. Chut, c'est secret.</p>
+      </div>
+      <div class="hpalm" data-palm aria-hidden="true"></div>
+    </div>
+  </header>
+
+  <h2 id="q">Qui es-tu ?</h2>
+  <div class="grid" id="grid"></div>
+
+  <div class="bar">
+    <p id="bar-msg">Choisis d'abord ta tête.</p>
+    <button type="button" class="btn" id="go" disabled>Tirage au sort</button>
+    <button type="button" class="link" id="notme" hidden>Ce n'est pas moi</button>
+  </div>
+  <footer>Chacun tire sur son téléphone. Le tirage est le même pour toute la bande.</footer>
+</main>
+
+<div id="stage" hidden role="dialog" aria-modal="true" aria-labelledby="st-name">
+  <div class="palm l" data-palm aria-hidden="true"></div>
+  <div class="palm r" data-palm aria-hidden="true"></div>
+  <div class="in">
+    <p class="lead" id="st-lead"></p>
+    <div class="duo">
+      <div class="giver" id="st-giver"></div>
+      <div class="gift"><svg viewBox="0 0 60 60" aria-hidden="true"><rect x="8" y="24" width="44" height="30" rx="4" fill="#fff8ea"/><rect x="5" y="18" width="50" height="11" rx="3" fill="#fff8ea"/><path d="M30 18v36M5 23.5h50" stroke="#1f9d55" stroke-width="7"/><path d="M30 18c-14-16-22-2 0 0c22-2 14-16 0 0" fill="none" stroke="#f5c542" stroke-width="5" stroke-linejoin="round"/></svg></div>
+      <div class="receiver" id="st-fig"></div>
+    </div>
+    <h2 id="st-name" aria-live="polite"></h2>
+    <p class="tag" id="st-tag"></p>
+    <div class="tip" id="st-tip" hidden><b>Le tuyau du lutin</b><span id="st-tip-txt"></span></div>
+    <p class="hush" id="st-hush">Chut ! Garde le secret jusqu'au jour J.</p>
+    <button type="button" class="btn" id="st-close">Cacher</button>
+  </div>
+</div>
+<canvas id="confetti" hidden aria-hidden="true"></canvas>
+
+<script>
+(function(){
+"use strict";
+/* w, h : taille de la tête détourée, pour poser le bonnet au bon endroit. */
+var PEOPLE=[
+  {id:"lolo",name:"Lolo",tag:"",photo:"faces/h2b.png",w:342,h:420,color:"#dff1ff",move:1,love:"louis"},
+  {id:"louis",name:"Louis",tag:"",photo:"faces/h6.png",w:275,h:420,color:"#dff1ff",move:0,love:"lolo"},
+  {id:"amour",name:"Amour",tag:"",photo:"faces/h5c.png",w:325,h:420,color:"#ffe9a8",move:2,love:"af"},
+  {id:"af",name:"Anne-Françoise",tag:"",photo:"faces/h3b.png",w:366,h:420,color:"#ffe9a8",move:1,love:"amour"},
+  {id:"simon",name:"Simon",tag:"",photo:"faces/h4c.png",w:317,h:420,color:"#ffd9d4",move:2,love:"elise"},
+  {id:"elise",name:"Elise",tag:"la mangeuse d'ongle",photo:"faces/h7.png",w:386,h:420,color:"#ffd9d4",move:3,love:"simon"},
+  {id:"toinou",name:"Toinou",tag:"",photo:"faces/h1b.png",w:376,h:420,color:"#d9f5df",move:0,love:null}
+];
+/* Les tuyaux soufflés au Père Noël quand il tire quelqu'un. */
+var TIPS={
+  amour:"Il a déjà reçu du rhum, du miel et à peu près tous les outils de la planète. Bon courage pour innover.",
+  toinou:"Pas de pédicure, Elise s'en charge déjà. Pas de meubles non plus : il se sert directement chez ses parents.",
+  af:"Le maillot de bain, c'est non : parfaitement inutile. Un bon spray nettoyant pour la cuisine, en revanche… why not.",
+  elise:"Idées cadeau : un jacuzzi pour y faire pipi tranquille, ou un bol d'ongles d'Antoine à grignoter.",
+  simon:"Valeurs sûres : les clopes ou le rhum. L'abonnement au CrossFit avec Elise ? Pas la peine, vraiment.",
+  louis:"Un cuisinier à domicile, de toute urgence : question de vie ou de mort (oui, c'est Lolo qui écrit). À défaut, un chien. Ou des Kinder Bueno.",
+  lolo:"Du fer pour combler sa carence, ou du matcha. Les deux, dans le doute."
+};
+var BY={};PEOPLE.forEach(function(p){BY[p.id]=p});
+var IDS=["toinou","amour","af","elise","simon","louis","lolo"];
+var SEED=3028749987, KEY="pns-mq-v4";
+var $=function(id){return document.getElementById(id)};
+var calm=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+var state={me:null,drawn:false},picked=null,busy=false;
+try{var s=JSON.parse(localStorage.getItem(KEY));if(s&&BY[s.me])state=s}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
+
+/* Le même tirage sur tous les téléphones : un mélange en une seule boucle, calculé à partir d'une graine fixe,
+   refait jusqu'à ce qu'aucun couple ne se tire l'un l'autre. Personne ne tombe sur soi-même. */
+function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+var MAP=(function(){
+  var r=rng(SEED),m,ok;
+  do{
+    var a=IDS.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(r()*i);var t=a[i];a[i]=a[j];a[j]=t}
+    m={};ok=true;IDS.forEach(function(id,i){m[id]=a[i];if(a[i]===id||BY[id].love===a[i])ok=false});
+  }while(!ok);
+  return m;
+})();
+
+function el(tag,props){var n=document.createElement(tag);if(props)for(var k in props){if(k==="class")n.className=props[k];else if(k==="text")n.textContent=props[k];else n.setAttribute(k,props[k])}return n}
+
+/* Lutin (ou Père Noël pour celui qui offre) : corps dessiné, tête détourée posée sur le col, bonnet posé sur la tête. */
+function figureSVG(p,i,santa,extra){
+  var coat=santa?"#d42a2a":"#1f9d55",mitt=santa?"#1a1a1f":"#d42a2a";
+  var sc=Math.min(128/p.w,122/p.h),hh=p.h*sc,hw=p.w*sc,top=122-hh,k=Math.max(.5,Math.min(1,hw/100));
+  function leg(side){
+    var x0=side<0?74:86,x1=side<0?62:98,fx=side<0?53:107,tx=side<0?40:120,d='M'+x0+' 182 L'+x1+' 232';
+    return '<g class="leg '+(side<0?"l":"r")+'">'+(santa
+      ?'<path d="'+d+'" stroke="#d42a2a" stroke-width="13" stroke-linecap="round"/><ellipse cx="'+fx+'" cy="237" rx="14" ry="7.5" fill="#1a1a1f"/><ellipse cx="'+x1+'" cy="229" rx="9" ry="4.5" fill="#fff"/>'
+      :'<path d="'+d+'" stroke="#fff" stroke-width="11" stroke-linecap="round"/><path d="'+d+'" stroke="#d42a2a" stroke-width="11" stroke-dasharray="6 7"/><ellipse cx="'+fx+'" cy="238" rx="14" ry="6.5" fill="#167a41"/><circle cx="'+tx+'" cy="236" r="3.5" fill="#f5c542"/>')+'</g>';
+  }
+  function arm(side){
+    var x=side<0?64:96;
+    return '<g class="arm '+(side<0?"l":"r")+'"><path d="M'+x+' 124 L'+x+' 162" stroke="'+coat+'" stroke-width="12" stroke-linecap="round"/><path d="M'+x+' 161 L'+x+' 165" stroke="#fff" stroke-width="14" stroke-linecap="round"/><circle cx="'+x+'" cy="175" r="7" fill="'+mitt+'"/></g>';
+  }
+  var torso='<path d="M60 113 Q80 103 100 113 L107 180 L53 180 Z" fill="'+coat+'"/>'+(santa
+    ?'<rect x="75" y="108" width="10" height="74" fill="#fff"/><rect x="50" y="174" width="60" height="13" rx="6.5" fill="#fff"/>'
+    :'<path d="M53 180 l6.75 10 l6.75 -10 l6.75 10 l6.75 -10 l6.75 10 l6.75 -10 l6.75 10 l6.75 -10 Z" fill="#1f9d55"/>')+
+    '<rect x="55" y="150" width="50" height="10" fill="#1a1a1f"/><rect x="73" y="148" width="14" height="14" rx="2" fill="none" stroke="#f5c542" stroke-width="3.5"/>';
+  var collar=santa
+    ?'<ellipse cx="80" cy="114" rx="24" ry="8" fill="#fff"/>'
+    :'<path d="M58 110 Q80 100 102 110 l-7 12 l-7.5 -9 l-7.5 11 l-7.5 -11 l-7.5 9 Z" fill="#d42a2a"/>';
+  var hat='<g transform="translate(80 '+(top+hh*0.14).toFixed(1)+') scale('+k.toFixed(2)+')">'+(santa
+    ?'<path d="M-32 4 Q-12 -58 24 -52 Q46 -48 48 -20 Q36 -36 26 -30 Q32 -12 32 4 Q0 -8 -32 4Z" fill="#d42a2a"/><path d="M-34 6 Q0 -8 34 6" fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round"/><circle cx="48" cy="-16" r="10" fill="#fff"/>'
+    :'<path d="M-30 4 Q0 -8 30 4 L16 -56 Z" fill="#1f9d55"/><path d="M-32 6 Q0 -8 32 6" fill="none" stroke="#d42a2a" stroke-width="11" stroke-linecap="round"/><circle cx="16" cy="-58" r="7" fill="#f5c542"/>')+'</g>';
+  return '<svg class="sf m'+p.move+(extra?" "+extra:"")+'" viewBox="0 0 180 300" role="img" aria-label="'+p.name+(santa?" en Père Noël":" en lutin")+'" style="--d:'+(1.1+((i*37)%7)/10)+'s;--dl:-'+((i*53)%10)/10+'s">'+
+    '<g transform="translate(10 50)"><g class="who">'+leg(-1)+leg(1)+torso+arm(-1)+arm(1)+collar+
+    '<g class="head"><image href="'+p.photo+'" x="16" y="0" width="128" height="122" preserveAspectRatio="xMidYMax meet"/>'+hat+'</g>'+
+    '</g></g></svg>';
+}
+
+var grid=$("grid");
+PEOPLE.forEach(function(p,i){
+  var b=el("button",{type:"button",class:"tile","aria-pressed":"false","data-id":p.id,"data-santa":"0"});
+  b.style.setProperty("--c",p.color);
+  b.innerHTML=figureSVG(p,i,false);
+  b.appendChild(el("span",{class:"nm",text:p.name}));
+  if(p.tag)b.appendChild(el("span",{class:"tag",text:p.tag}));
+  b.addEventListener("click",function(){if(state.drawn||busy)return;picked=picked===p.id?null:p.id;render();autoMusic()});
+  grid.appendChild(b);
+});
+
+function render(){
+  var cur=state.drawn?state.me:picked;
+  grid.classList.toggle("picked",!!cur);
+  [].forEach.call(grid.children,function(b,i){
+    var on=b.getAttribute("data-id")===cur;
+    b.setAttribute("aria-pressed",on);b.disabled=state.drawn;
+    if(b.getAttribute("data-santa")!==(on?"1":"0")){ /* celui qui offre enfile le costume du Père Noël */
+      b.setAttribute("data-santa",on?"1":"0");b.querySelector("svg").outerHTML=figureSVG(PEOPLE[i],i,on);
+    }
+    var badge=b.querySelector(".me");
+    if(on&&!badge){b.appendChild(el("span",{class:"me",text:"C'est moi"}))}else if(!on&&badge){badge.remove()}
+  });
+  $("q").textContent=state.drawn?"Tirage fait !":"Qui es-tu ?";
+  var msg=$("bar-msg");msg.textContent="";
+  if(state.drawn){msg.appendChild(document.createTextNode("Ce téléphone a déjà tiré pour "));msg.appendChild(el("b",{text:BY[state.me].name}));msg.appendChild(document.createTextNode("."))}
+  else if(picked){msg.appendChild(document.createTextNode("Tu es "));msg.appendChild(el("b",{text:BY[picked].name}));msg.appendChild(document.createTextNode(" ? Alors vas-y, Père Noël."))}
+  else msg.textContent="Choisis d'abord ta tête.";
+  $("go").disabled=!cur;
+  $("go").textContent=state.drawn?"Revoir mon tirage":"Tirage au sort";
+  $("notme").hidden=!state.drawn;
+}
+
+function show(giverId,spin){
+  var g=BY[giverId],target=BY[MAP[giverId]],stage=$("stage"),box=$("st-fig");
+  var others=PEOPLE.filter(function(p){return p.id!==giverId});
+  stage.hidden=false;stage.classList.remove("landed");
+  $("st-lead").textContent=g.name+", tu offres un cadeau à";
+  $("st-giver").innerHTML=figureSVG(g,PEOPLE.indexOf(g),true);
+  $("st-close").disabled=true;$("st-hush").style.visibility="hidden";
+  function put(p,final){
+    box.style.setProperty("--c",p.color);
+    box.innerHTML=figureSVG(p,PEOPLE.indexOf(p),false,final?"party":"");
+    $("st-name").textContent=final?p.name:"…";
+    $("st-tag").textContent=final?p.tag:"";
+    $("st-tip").hidden=!final||!TIPS[p.id];$("st-tip-txt").textContent=final?(TIPS[p.id]||""):"";
+  }
+  function land(){
+    put(target,true);stage.classList.add("landed");
+    $("st-close").disabled=false;$("st-hush").style.visibility="";busy=false;
+    if(!calm)confetti();
+    $("st-close").focus();
+  }
+  if(!spin||calm){land();return}
+  busy=true;
+  var step=0,total=22,k=Math.floor(Math.random()*others.length);
+  (function tick(){
+    if(step>=total){land();return}
+    k=(k+1)%others.length;put(others[k],false);
+    step++;setTimeout(tick,70+step*step*0.9);
+  })();
+}
+
+function confetti(){
+  var c=$("confetti"),x=c.getContext("2d"),W,H,parts=[],t0=performance.now(),cols=["#f5c542","#fff8ea","#1f9d55","#ffffff"];
+  c.hidden=false;W=c.width=c.clientWidth;H=c.height=c.clientHeight;
+  for(var i=0;i<140;i++)parts.push({x:W/2,y:H*0.45,vx:(Math.random()-.5)*W*0.03,vy:-Math.random()*H*0.028-4,s:6+Math.random()*8,r:Math.random()*6,vr:(Math.random()-.5)*.4,c:cols[i%4]});
+  (function frame(now){
+    x.clearRect(0,0,W,H);
+    parts.forEach(function(p){p.vy+=0.35;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);x.restore()});
+    if(now-t0<3200&&!$("stage").hidden)requestAnimationFrame(frame);else{x.clearRect(0,0,W,H);c.hidden=true}
+  })(t0);
+}
+
+/* Décor : palmiers de Noël (guirlande sur le tronc, boules aux palmes, étoile en haut). */
+(function(){
+  var L=[[92,272,"#ff4d4d"],[99,250,"#f5c542"],[88,228,"#5ab0ff"],[96,205,"#fff8ea"],[90,182,"#ff4d4d"],[100,160,"#f5c542"],[97,138,"#5ab0ff"]];
+  var B=[[12,108,"#d42a2a"],[196,112,"#f5c542"],[24,160,"#f5c542"],[182,162,"#d42a2a"],[44,44,"#d42a2a"],[168,46,"#f5c542"]];
+  var svg='<svg viewBox="0 0 208 300"><path d="M96 296 Q82 200 104 108" fill="none" stroke="#8a5a2b" stroke-width="17" stroke-linecap="round"/><path d="M96 296 Q82 200 104 108" fill="none" stroke="#6b4420" stroke-width="17" stroke-dasharray="2 13"/>'+
+    '<path d="M92 272 L99 250 L88 228 L96 205 L90 182 L100 160 L97 138" fill="none" stroke="#06241b" stroke-width="1.5"/>'+
+    '<path d="M104 108 Q54 50 10 98 Q62 92 104 108Z" fill="#1f9d55"/><path d="M104 108 Q154 52 198 102 Q146 92 104 108Z" fill="#1f9d55"/>'+
+    '<path d="M104 108 Q46 96 22 152 Q66 124 104 108Z" fill="#167a41"/><path d="M104 108 Q164 96 184 154 Q142 124 104 108Z" fill="#167a41"/>'+
+    '<path d="M104 108 Q88 36 42 34 Q80 62 104 108Z" fill="#25b062"/><path d="M104 108 Q122 36 170 36 Q128 62 104 108Z" fill="#25b062"/>'+
+    B.map(function(b){return '<path d="M'+b[0]+' '+(b[1]-12)+'v6" stroke="#f5c542" stroke-width="1.5"/><circle cx="'+b[0]+'" cy="'+b[1]+'" r="7.5" fill="'+b[2]+'"/><circle cx="'+(b[0]-2.5)+'" cy="'+(b[1]-2.5)+'" r="2" fill="rgba(255,255,255,.6)"/>'}).join("")+
+    L.map(function(l){return '<circle class="tw" cx="'+l[0]+'" cy="'+l[1]+'" r="5" fill="'+l[2]+'"/>'}).join("")+
+    '<circle cx="96" cy="118" r="7" fill="#f5c542"/><circle cx="112" cy="120" r="7" fill="#d42a2a"/>'+
+    '<path class="tw" d="M104 66 l5 12 13 1 -10 9 3 13 -11 -7 -11 7 3 -13 -10 -9 13 -1Z" fill="#f5c542"/></svg>';
+  [].forEach.call(document.querySelectorAll("[data-palm]"),function(n){n.innerHTML=svg});
+})();
+
+/* Décor : guirlande lumineuse et neige. */
+(function(){
+  var g=$("garland"),cols=["#ff4d4d","#f5c542","#4dd08a","#5ab0ff","#fff8ea"],n=Math.max(8,Math.min(26,Math.floor(window.innerWidth/38)));
+  for(var i=0;i<n;i++){var b=document.createElement("i");b.style.setProperty("--b",cols[i%cols.length]);g.appendChild(b)}
+  var c=$("snow"),x=c.getContext("2d"),W,H,fl=[];
+  function size(){W=c.width=c.clientWidth;H=c.height=c.clientHeight}
+  size();window.addEventListener("resize",size);
+  for(var j=0;j<55;j++)fl.push({x:Math.random(),y:Math.random(),r:1+Math.random()*2.6,v:.0006+Math.random()*.0012,a:Math.random()*6.3});
+  function draw(move){
+    x.clearRect(0,0,W,H);x.fillStyle="rgba(255,255,255,.8)";
+    fl.forEach(function(f){if(move){f.y+=f.v;f.a+=.012;if(f.y>1.02){f.y=-.02;f.x=Math.random()}}
+      x.beginPath();x.arc((f.x+Math.sin(f.a)*.012)*W,f.y*H,f.r,0,6.3);x.fill()});
+  }
+  if(calm){draw(false);return}
+  (function loop(){draw(true);requestAnimationFrame(loop)})();
+})();
+
+/* Musique de fond : « Vive le vent » (Jingle Bells, air du domaine public), jouée par un petit synthé de grelots. */
+var music=(function(){
+  var ac=null,master=null,noise=null,timer=null,on=false,idx=0,loopT=0,B=60/176;
+  var A=[[64,1],[64,1],[64,2],[64,1],[64,1],[64,2],[64,1],[67,1],[60,1.5],[62,.5],[64,4],[65,1],[65,1],[65,1.5],[65,.5],[65,1],[64,1],[64,1],[64,.5],[64,.5]];
+  var mel=A.concat([[64,1],[62,1],[62,1],[64,1],[62,2],[67,2]],A,[[67,1],[67,1],[65,1],[62,1],[60,4]]);
+  var bass=[48,48,48,48,53,48,50,43,48,48,48,48,53,48,43,48],ev=[],t=0;
+  mel.forEach(function(n){ev.push([t,"m",n[0],n[1]]);t+=n[1]});
+  bass.forEach(function(r,i){ev.push([i*4,"b",r,2]);ev.push([i*4+2,"b",r+7,2])});
+  for(var q=0;q<64;q++)ev.push([q,"t",0,0]);
+  ev.sort(function(a,b){return a[0]-b[0]});
+  function hz(m){return 440*Math.pow(2,(m-69)/12)}
+  function tone(type,f,when,dur,vol){
+    var o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;
+    g.gain.setValueAtTime(0.0001,when);g.gain.exponentialRampToValueAtTime(vol,when+.01);g.gain.exponentialRampToValueAtTime(0.0001,when+dur);
+    o.connect(g);g.connect(master);o.start(when);o.stop(when+dur+.05);
+  }
+  function tick(when){
+    var s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noise;f.type="highpass";f.frequency.value=6500;
+    g.gain.setValueAtTime(.12,when);g.gain.exponentialRampToValueAtTime(0.0001,when+.07);
+    s.connect(f);f.connect(g);g.connect(master);s.start(when);s.stop(when+.09);
+  }
+  function pump(){
+    while(true){
+      if(idx>=ev.length){idx=0;loopT+=64*B}
+      var e=ev[idx],when=loopT+e[0]*B;
+      if(when>ac.currentTime+.35)break;
+      if(when>=ac.currentTime-.05){
+        if(e[1]==="m"){var d=Math.min(1.4,e[3]*B*1.3+.15);tone("triangle",hz(e[2]+12),when,d,.5);tone("sine",hz(e[2]+24),when,d*.6,.14)}
+        else if(e[1]==="b")tone("sine",hz(e[2]),when,e[3]*B*.95,.42);
+        else tick(when);
+      }
+      idx++;
+    }
+  }
+  function start(){
+    try{
+      if(!ac){var C=window.AudioContext||window.webkitAudioContext;if(!C)return false;ac=new C();master=ac.createGain();master.gain.value=.22;master.connect(ac.destination);
+        noise=ac.createBuffer(1,ac.sampleRate*.1,ac.sampleRate);var d=noise.getChannelData(0);for(var i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+      ac.resume();idx=0;loopT=ac.currentTime+.12;pump();timer=setInterval(pump,90);on=true;return true;
+    }catch(e){return false}
+  }
+  function stop(){clearInterval(timer);on=false;try{ac&&ac.suspend()}catch(e){}}
+  return {toggle:function(){if(on)stop();else start();return on},isOn:function(){return on}};
+})();
+var musicTouched=false;
+function musicUI(){$("music").setAttribute("aria-pressed",music.isOn());$("music").textContent=music.isOn()?"♪ Musique : oui":"♪ Musique : non"}
+function autoMusic(){if(musicTouched||music.isOn())return;music.toggle();musicUI()}
+$("music").addEventListener("click",function(){musicTouched=true;music.toggle();musicUI()});
+document.addEventListener("visibilitychange",function(){if(document.hidden&&music.isOn()){music.toggle();musicUI()}});
+
+$("go").addEventListener("click",function(){
+  if(busy)return;autoMusic();
+  if(state.drawn){show(state.me,false);return}
+  if(!picked)return;
+  state={me:picked,drawn:true};save();render();show(state.me,true);
+});
+$("st-close").addEventListener("click",function(){$("stage").hidden=true;$("st-fig").textContent="";$("st-giver").textContent="";$("go").focus()});
+$("notme").addEventListener("click",function(){state={me:null,drawn:false};picked=null;save();render()});
+musicUI();render();
+})();
+</script>
+</body>
+</html>
