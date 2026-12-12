@@ -380,46 +380,43 @@ function confetti(){
 
 /* Musique de fond : « Vive le vent » (Jingle Bells, air du domaine public), jouée par un petit synthé de grelots. */
 var music=(function(){
-  var ac=null,master=null,noise=null,timer=null,on=false,idx=0,loopT=0,B=60/176;
-  var A=[[64,1],[64,1],[64,2],[64,1],[64,1],[64,2],[64,1],[67,1],[60,1.5],[62,.5],[64,4],[65,1],[65,1],[65,1.5],[65,.5],[65,1],[64,1],[64,1],[64,.5],[64,.5]];
-  var mel=A.concat([[64,1],[62,1],[62,1],[64,1],[62,2],[67,2]],A,[[67,1],[67,1],[65,1],[62,1],[60,4]]);
-  var bass=[48,48,48,48,53,48,50,43,48,48,48,48,53,48,43,48],ev=[],t=0;
-  mel.forEach(function(n){ev.push([t,"m",n[0],n[1]]);t+=n[1]});
-  bass.forEach(function(r,i){ev.push([i*4,"b",r,2]);ev.push([i*4+2,"b",r+7,2])});
-  for(var q=0;q<64;q++)ev.push([q,"t",0,0]);
-  ev.sort(function(a,b){return a[0]-b[0]});
-  function hz(m){return 440*Math.pow(2,(m-69)/12)}
-  function tone(type,f,when,dur,vol){
-    var o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;
-    g.gain.setValueAtTime(0.0001,when);g.gain.exponentialRampToValueAtTime(vol,when+.01);g.gain.exponentialRampToValueAtTime(0.0001,when+dur);
-    o.connect(g);g.connect(master);o.start(when);o.stop(when+dur+.05);
-  }
-  function tick(when){
-    var s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noise;f.type="highpass";f.frequency.value=6500;
-    g.gain.setValueAtTime(.12,when);g.gain.exponentialRampToValueAtTime(0.0001,when+.07);
-    s.connect(f);f.connect(g);g.connect(master);s.start(when);s.stop(when+.09);
-  }
-  function pump(){
-    while(true){
-      if(idx>=ev.length){idx=0;loopT+=64*B}
-      var e=ev[idx],when=loopT+e[0]*B;
-      if(when>ac.currentTime+.35)break;
-      if(when>=ac.currentTime-.05){
-        if(e[1]==="m"){var d=Math.min(1.4,e[3]*B*1.3+.15);tone("triangle",hz(e[2]+12),when,d,.5);tone("sine",hz(e[2]+24),when,d*.6,.14)}
-        else if(e[1]==="b")tone("sine",hz(e[2]),when,e[3]*B*.95,.42);
-        else tick(when);
-      }
-      idx++;
-    }
+  /* Le morceau est fabriqué une fois en fichier son, puis lu par un lecteur audio classique :
+     ça marche aussi sur iPhone en mode silencieux, contrairement au synthé en direct. */
+  var audio=null,on=false;
+  function build(){
+    var SR=22050,B=60/176,N=Math.round(64*B*SR),buf=new Float32Array(N),PI2=Math.PI*2;
+    var A=[[64,1],[64,1],[64,2],[64,1],[64,1],[64,2],[64,1],[67,1],[60,1.5],[62,.5],[64,4],[65,1],[65,1],[65,1.5],[65,.5],[65,1],[64,1],[64,1],[64,.5],[64,.5]];
+    var mel=A.concat([[64,1],[62,1],[62,1],[64,1],[62,2],[67,2]],A,[[67,1],[67,1],[65,1],[62,1],[60,4]]);
+    var bass=[48,48,48,48,53,48,50,43,48,48,48,48,53,48,43,48],t=0;
+    function hz(m){return 440*Math.pow(2,(m-69)/12)}
+    function add(beat,dur,fn){var s0=Math.round(beat*B*SR),n=Math.round(dur*SR);for(var i=0;i<n;i++)buf[(s0+i)%N]+=fn(i/SR)}
+    mel.forEach(function(n){
+      var f=hz(n[0]+12),d=Math.min(1.4,n[1]*B*1.3+.15);
+      add(t,d,function(x){var e=Math.min(1,x/.006)*Math.exp(-x*4/d),ph=x*f,tri=4*Math.abs(ph-Math.floor(ph+.5))-1;return e*(.5*tri+.16*Math.sin(PI2*2*f*x))});
+      t+=n[1];
+    });
+    bass.forEach(function(r,i){[0,2].forEach(function(o){
+      var f=hz(r+(o?7:0)),d=2*B*.95;
+      add(i*4+o,d,function(x){return .42*Math.min(1,x/.01)*Math.exp(-x*3/d)*Math.sin(PI2*f*x)});
+    })});
+    for(var q=0;q<64;q++){(function(){var prev=0;add(q,.07,function(x){var w=Math.random()*2-1,v=w-prev;prev=w;return .1*v*Math.exp(-x/.015)})})()}
+    var peak=0,i;for(i=0;i<N;i++)peak=Math.max(peak,Math.abs(buf[i]));
+    var wav=new DataView(new ArrayBuffer(44+N*2));
+    function str(o,v){for(var k=0;k<v.length;k++)wav.setUint8(o+k,v.charCodeAt(k))}
+    str(0,"RIFF");wav.setUint32(4,36+N*2,true);str(8,"WAVEfmt ");wav.setUint32(16,16,true);wav.setUint16(20,1,true);wav.setUint16(22,1,true);
+    wav.setUint32(24,SR,true);wav.setUint32(28,SR*2,true);wav.setUint16(32,2,true);wav.setUint16(34,16,true);str(36,"data");wav.setUint32(40,N*2,true);
+    for(i=0;i<N;i++)wav.setInt16(44+i*2,Math.round(buf[i]/peak*.6*32767),true);
+    return URL.createObjectURL(new Blob([wav],{type:"audio/wav"}));
   }
   function start(){
     try{
-      if(!ac){var C=window.AudioContext||window.webkitAudioContext;if(!C)return false;ac=new C();master=ac.createGain();master.gain.value=.22;master.connect(ac.destination);
-        noise=ac.createBuffer(1,ac.sampleRate*.1,ac.sampleRate);var d=noise.getChannelData(0);for(var i=0;i<d.length;i++)d[i]=Math.random()*2-1}
-      ac.resume();idx=0;loopT=ac.currentTime+.12;pump();timer=setInterval(pump,90);on=true;return true;
-    }catch(e){return false}
+      if(!audio){audio=new Audio();audio.loop=true;audio.src=build()}
+      on=true;var p=audio.play();
+      if(p&&p.catch)p.catch(function(){on=false;musicUI()});
+      return true;
+    }catch(e){on=false;return false}
   }
-  function stop(){clearInterval(timer);on=false;try{ac&&ac.suspend()}catch(e){}}
+  function stop(){on=false;try{audio&&audio.pause()}catch(e){}}
   return {toggle:function(){if(on)stop();else start();return on},isOn:function(){return on}};
 })();
 var musicTouched=false;
