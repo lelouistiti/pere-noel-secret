@@ -171,9 +171,8 @@ footer{color:var(--soft);font-size:.83rem;text-align:center;margin:0}
   <div class="bar">
     <p id="bar-msg">Choisis d'abord ta tête.</p>
     <button type="button" class="btn" id="go" disabled>Tirage au sort</button>
-    <button type="button" class="link" id="notme" hidden>Ce n'est pas moi</button>
   </div>
-  <footer>Chacun tire sur son téléphone. Le tirage est le même pour toute la bande.</footer>
+  <footer>Chacun tire une seule fois, sur son propre téléphone. Chacun offre à une personne différente : tout le monde reçoit un cadeau.</footer>
 </main>
 
 <div id="stage" hidden role="dialog" aria-modal="true" aria-labelledby="st-name">
@@ -220,7 +219,7 @@ var TIPS={
 };
 var BY={};PEOPLE.forEach(function(p){BY[p.id]=p});
 var IDS=["toinou","amour","af","elise","simon","louis","lolo"];
-var SEED=1437817358, KEY="pns-mq-v5";
+var SEED=725201204, KEY="pns-mq-v6";
 var $=function(id){return document.getElementById(id)};
 var calm=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
 var state={me:null,drawn:false},picked=null,busy=false;
@@ -296,12 +295,11 @@ function render(){
   });
   $("q").textContent=state.drawn?"Tirage fait !":"Qui es-tu ?";
   var msg=$("bar-msg");msg.textContent="";
-  if(state.drawn){msg.appendChild(document.createTextNode("Ce téléphone a déjà tiré pour "));msg.appendChild(el("b",{text:BY[state.me].name}));msg.appendChild(document.createTextNode("."))}
+  if(state.drawn){msg.appendChild(document.createTextNode("Ce téléphone a tiré pour "));msg.appendChild(el("b",{text:BY[state.me].name}));msg.appendChild(document.createTextNode(". C'est verrouillé : on ne retire pas."))}
   else if(picked){msg.appendChild(document.createTextNode("Tu es "));msg.appendChild(el("b",{text:BY[picked].name}));msg.appendChild(document.createTextNode(" ? Alors vas-y, Père Noël."))}
   else msg.textContent="Choisis d'abord ta tête.";
   $("go").disabled=!cur;
   $("go").textContent=state.drawn?"Revoir mon tirage":"Tirage au sort";
-  $("notme").hidden=!state.drawn;
 }
 
 function show(giverId,spin){
@@ -432,7 +430,6 @@ $("go").addEventListener("click",function(){
   state={me:picked,drawn:true};save();render();show(state.me,true);
 });
 $("st-close").addEventListener("click",function(){$("stage").hidden=true;$("st-fig").textContent="";$("st-giver").textContent="";$("go").focus()});
-$("notme").addEventListener("click",function(){state={me:null,drawn:false};picked=null;save();render()});
 musicUI();render();
 })();
 </script>
