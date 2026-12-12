@@ -56,6 +56,8 @@ h2{font-family:var(--display);font-weight:700;font-size:1.45rem;letter-spacing:-
 .tile[aria-pressed=true]{transform:scale(1.05) rotate(-1.5deg);box-shadow:0 0 0 4px var(--gold),0 10px 26px rgba(0,0,0,.4);z-index:1}
 .grid.picked .tile[aria-pressed=false]{opacity:.45}
 .tile:disabled{cursor:default}
+.tile.taken{opacity:.5;filter:grayscale(1)}
+.tile .tk{position:absolute;top:-8px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#1a1a1f;color:#fff;font-size:.7rem;font-weight:700;border-radius:999px;padding:2px 9px}
 .tile .me{position:absolute;top:-8px;left:50%;transform:translateX(-50%);white-space:nowrap;background:var(--red);color:#fff;font-size:.7rem;font-weight:700;border-radius:999px;padding:2px 9px}
 :focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 .bar{position:sticky;bottom:10px;z-index:2;display:flex;flex-direction:column;gap:8px;align-items:stretch;background:var(--cream);color:var(--ink);border-radius:22px;padding:10px;box-shadow:0 12px 30px rgba(0,0,0,.45)}
@@ -172,7 +174,7 @@ footer{color:var(--soft);font-size:.83rem;text-align:center;margin:0}
     <p id="bar-msg">Choisis d'abord ta tête.</p>
     <button type="button" class="btn" id="go" disabled>Tirage au sort</button>
   </div>
-  <footer>Chacun tire une seule fois, sur son propre téléphone. Chacun offre à une personne différente : tout le monde reçoit un cadeau.</footer>
+  <footer>Chacun tire une seule fois. Un prénom déjà tiré est bloqué pour tout le monde. Chacun offre à une personne différente : tout le monde reçoit un cadeau.</footer>
 </main>
 
 <div id="stage" hidden role="dialog" aria-modal="true" aria-labelledby="st-name">
@@ -219,7 +221,7 @@ var TIPS={
 };
 var BY={};PEOPLE.forEach(function(p){BY[p.id]=p});
 var IDS=["toinou","amour","af","elise","simon","louis","lolo"];
-var SEED=725201204, KEY="pns-mq-v6";
+var SEED=725201204, KEY="pns-mq-v7";
 var $=function(id){return document.getElementById(id)};
 var calm=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
 var state={me:null,drawn:false},picked=null,busy=false;
@@ -237,6 +239,27 @@ var MAP=(function(){
   }while(!ok);
   return m;
 })();
+
+/* Qui a déjà tiré, partagé entre tous les téléphones : un compteur en ligne par personne (aucun nom n'y est envoyé).
+   Le premier qui tire pour un prénom fait passer son compteur à 1 ; les suivants sont refusés.
+   Si le service ne répond pas, on retombe sur le simple verrou par téléphone. */
+var API="https://abacus.jasoncameron.dev/",NS="pnsf14d449a0c7e9b41",taken={};
+function call(kind,id){
+  var c=window.AbortController?new AbortController():null,t=setTimeout(function(){c&&c.abort()},5000);
+  return fetch(API+kind+"/"+NS+"/who"+IDS.indexOf(id),{signal:c?c.signal:undefined,cache:"no-store"})
+    .then(function(r){clearTimeout(t);if(r.status===404)return 0;if(!r.ok)throw r.status;return r.json().then(function(j){return j.value|0})});
+}
+/* Le service limite le nombre de demandes : en cas de refus temporaire, on réessaie avant d'abandonner. */
+function claim(id,tries){
+  return call("hit",id).catch(function(e){
+    if(e===429&&tries>0)return new Promise(function(ok){setTimeout(ok,2600)}).then(function(){return claim(id,tries-1)});
+    throw e;
+  });
+}
+function refuse(id){
+  taken[id]=true;if(picked===id)picked=null;render();
+  $("bar-msg").textContent=BY[id].name+" a déjà tiré sur un autre téléphone. Choisis ta vraie tête.";
+}
 
 function el(tag,props){var n=document.createElement(tag);if(props)for(var k in props){if(k==="class")n.className=props[k];else if(k==="text")n.textContent=props[k];else n.setAttribute(k,props[k])}return n}
 
@@ -277,7 +300,8 @@ PEOPLE.forEach(function(p,i){
   b.innerHTML=figureSVG(p,i,false);
   b.appendChild(el("span",{class:"nm",text:p.name}));
   if(p.tag)b.appendChild(el("span",{class:"tag",text:p.tag}));
-  b.addEventListener("click",function(){if(state.drawn||busy)return;picked=picked===p.id?null:p.id;render();autoMusic()});
+  b.addEventListener("click",function(){if(state.drawn||busy)return;picked=picked===p.id?null:p.id;render();autoMusic();
+    if(picked===p.id)call("get",p.id).then(function(v){if(v>0&&!state.drawn&&!busy)refuse(p.id)},function(){})});
   grid.appendChild(b);
 });
 
@@ -286,7 +310,10 @@ function render(){
   grid.classList.toggle("picked",!!cur);
   [].forEach.call(grid.children,function(b,i){
     var on=b.getAttribute("data-id")===cur;
-    b.setAttribute("aria-pressed",on);b.disabled=state.drawn;
+    var gone=!!taken[b.getAttribute("data-id")]&&!on;
+    b.setAttribute("aria-pressed",on);b.disabled=state.drawn||gone;b.classList.toggle("taken",gone);
+    var tk=b.querySelector(".tk");
+    if(gone&&!tk){b.appendChild(el("span",{class:"tk",text:"Déjà tiré"}))}else if(!gone&&tk){tk.remove()}
     if(b.getAttribute("data-santa")!==(on?"1":"0")){ /* celui qui offre enfile le costume du Père Noël */
       b.setAttribute("data-santa",on?"1":"0");b.querySelector("svg").outerHTML=figureSVG(PEOPLE[i],i,on);
     }
@@ -427,7 +454,13 @@ $("go").addEventListener("click",function(){
   if(busy)return;autoMusic();
   if(state.drawn){show(state.me,false);return}
   if(!picked)return;
-  state={me:picked,drawn:true};save();render();show(state.me,true);
+  var id=picked;
+  function draw(){busy=false;state={me:id,drawn:true};save();taken[id]=true;render();show(id,true)}
+  busy=true;$("go").disabled=true;$("go").textContent="Un instant…";
+  claim(id,4).then(function(v){
+    if(v>1){busy=false;refuse(id)} /* quelqu'un a déjà tiré pour ce prénom sur un autre téléphone */
+    else draw();
+  },draw);
 });
 $("st-close").addEventListener("click",function(){$("stage").hidden=true;$("st-fig").textContent="";$("st-giver").textContent="";$("go").focus()});
 musicUI();render();
